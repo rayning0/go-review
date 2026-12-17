@@ -22,6 +22,7 @@
 
 - **Static type checking means the compiler checks how values are used BEFORE the program runs.** In listing 1.2, `number` is an `int` and `str` is a `string`. The compiler rejects `number = str`. Type mismatched code won't fail when it runs. It will never run at all. The compiler rejects it outright.
 - **Dynamic type errors can surface only when a faulty path runs.** In listing 1.1, Python raises an `AttributeError` when code calls `.strip()` on `None`. Go won't let this error compile.
+- Code example: [type_safety.go](type_safety.go)
 
 ## 1.3 Efficient execution · p. 5
 
@@ -45,6 +46,7 @@ memory management responsibility that historically comes with it.
 
 - **A goroutine is a lightweight unit of execution managed by Go’s runtime.** A call such as `go myFunction()` runs the function in a new goroutine, while the caller can keep going.
 - **The scheduler assigns runnable goroutines to operating-system threads.** An OS thread is a unit of execution managed by the operating system. Figure 1.2 shows the scheduler running another goroutine while the first waits for I/O, then resuming the first when it’s ready.
+- Code examples: [goroutine_basic.go](goroutine_basic.go), [goroutine_slow.go](goroutine_slow.go)
 
 ![Goroutines](../img/fig1-2.png)
 
@@ -55,6 +57,7 @@ memory management responsibility that historically comes with it.
 ### 1.4.2 Channels and context · p. 7
 
 - For goroutines to be useful, they need a way to communicate safely. **Channels: typed, synchronized conduits that let goroutines send data to each other without sharing memory**. Shown in Fig 1.3:
+- Code example: [channels.go](channels.go)
 
 ![Channels](../img/fig1-3.png)
 
@@ -97,6 +100,7 @@ memory management responsibility that historically comes with it.
   - `Implicit satisfaction` encourages small, focused interfaces and makes implementations easier to substitute in tests.
 - **Go 1.18 added** `generics`**, type parameters that let you write functions and data structures that work across a range of types with full compile-time type safety.**
   - Generics are useful when code needs to work across types and interfaces are a poor fit.
+- Code examples: [struct_basic.go](struct_basic.go), [struct_methods.go](struct_methods.go), [interfaces.go](interfaces.go), [generics.go](generics.go)
 
 ## 1.6 World-class tooling · pp. 10–11
 

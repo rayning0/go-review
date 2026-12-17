@@ -6,7 +6,7 @@
 
 ### Go in Action (2nd Ed)
 
-[Chapter 1 — Go is the solution](gia/ch1/go-is-the-solution.md#chapter-1--go-is-the-solution)
+[Chapter 1 — Go is the solution](gia/ch1/go-is-the-solution.md)
 
 - [1.1 The problems Go was built to solve](gia/ch1/go-is-the-solution.md#11-the-problems-go-was-built-to-solve--pp-23)
 - [1.2 Fast compilation and type safety](gia/ch1/go-is-the-solution.md#12-fast-compilation-and-type-safety--p-3)
