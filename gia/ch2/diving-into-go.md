@@ -433,11 +433,11 @@ Keep the error check after the loop. A false return from `Scan` can mean either 
   - `os.Args[1:]` selects all user-supplied arguments. `for _, filename := range os.Args[1:]` visits each filename. The blank identifier `_` discards the index.
   - With a slice, one range variable receives the index. Two receive the index and the value.
   - 2 different range loop forms for slices:
-```
+```go
 stringList := []string{"A", "B", "C"}
 // Single-value form gets just the index.
 for index := range stringList {
-fmt.Println(index)
+	fmt.Println(index)
 }
 // Output:
 // 0
@@ -445,7 +445,7 @@ fmt.Println(index)
 // 2
 // Two-value form gets the index and a copy of the value.
 for index, value := range stringList {
-fmt.Println(index, value)
+	fmt.Println(index, value)
 }
 // Output:
 // 0 A
@@ -453,7 +453,7 @@ fmt.Println(index, value)
 // 2 C
 // Discarding the index.
 for _, value := range stringList {
-fmt.Println(value)
+	fmt.Println(value)
 }
 // Output:
 // A
