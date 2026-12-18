@@ -24,6 +24,17 @@
 - **Dynamic type errors can surface only when a faulty path runs.** In listing 1.1, Python raises an `AttributeError` when code calls `.strip()` on `None`. Go won't let this error compile.
 - Code example: [type_safety.go](type_safety.go)
 
+**Listing 1.2 — a rejected assignment.** This example intentionally fails to compile.
+
+```go
+var number int
+var str string
+
+number = 1
+str = "one"
+number = str // cannot use str (variable of type string) as int in assignment
+```
+
 ## 1.3 Efficient execution · p. 5
 
 - Efficient execution covers how the runtime manages memory, how the binary gets from your machine to the target, and how Go programs work alongside existing native code.
@@ -54,6 +65,26 @@ memory management responsibility that historically comes with it.
 - OS thread memory: **8 MB** on Linux, **1 MB** on Windows, and **512 KB** on macOS. This allows tens of thousands of OS threads to run on laptop.
 - Goroutine memory: **2 KB**. This allows millions of goroutines to run on laptop. "A single Go program can comfortably run thousands of goroutines at once."
 
+**Start a goroutine with `go`.** In this version of the slow-work example, the main goroutine continues while the worker runs. The final receive waits for the worker before `main` returns.
+
+```go
+func main() {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		DoSomethingSlow()
+	}()
+
+	fmt.Println("Resuming the main task...")
+	<-done
+}
+
+func DoSomethingSlow() {
+	time.Sleep(time.Second)
+	fmt.Println("Slow work finished")
+}
+```
+
 ### 1.4.2 Channels and context · p. 7
 
 - For goroutines to be useful, they need a way to communicate safely. **Channels: typed, synchronized conduits that let goroutines send data to each other without sharing memory**. Shown in Fig 1.3:
@@ -65,6 +96,46 @@ memory management responsibility that historically comes with it.
 - **Goroutines are cheap to start, but we also need a way to stop them (with** `context.Context` **package).** When a user disconnects, a deadline passes, or a request is canceled, goroutines still running on behalf of that work need a clean exit. Go’s `context` package gives exactly that: a cancellation signal and optional deadline that flows through an entire call chain, letting every goroutine in a pipeline shut down gracefully when the work is no longer needed.
 - [Understanding Go's CSP Model: Goroutines and Channels](https://dev.to/leapcell/understanding-gos-csp-model-goroutines-and-channels-4i87)
 - [Go Concurrency Visually Explained — Channel](https://blog.stackademic.com/go-concurrency-visually-explained-channel-c6f88070aafa)
+
+**Send and receive through a channel.** `channel <- value` sends and `<-channel` receives. Here, each receive on an unbuffered channel waits for its matching send.
+
+```go
+func main() {
+	channel := make(chan string)
+	output := make(chan string)
+
+	go func() {
+		s := <-channel
+		output <- s + "World!"
+	}()
+	go func() {
+		channel <- "Hello, "
+	}()
+
+	fmt.Println(<-output) // Hello, World!
+}
+```
+
+**Observe cancellation with `ctx.Done()`.** This example deadline lets a worker stop waiting for input even if nothing arrives on `jobs`.
+
+```go
+func worker(ctx context.Context, jobs <-chan string) {
+	select {
+	case job, ok := <-jobs:
+		if ok {
+			fmt.Println(job)
+		}
+	case <-ctx.Done():
+		fmt.Println(ctx.Err())
+	}
+}
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	worker(ctx, make(chan string)) // context deadline exceeded
+}
+```
 
 ### 1.4.3 A request’s life cycle · pp. 7–8
 
@@ -85,6 +156,41 @@ memory management responsibility that historically comes with it.
 - **Fan in** means collecting the workers’ results. The handler receives the results through channels, combines them, and writes the response.
 - If the client disconnects or the deadline expires, workers that observe the cancellation signal can stop early. Once the request’s allocations are unreachable, the garbage collector can reclaim them.
 
+**Fan out and collect results within the request lifetime.** This handler excerpt passes the request context to two operations and collects their results. The two-slot channel lets each worker publish its single result even if the handler returns early. The example assumes `queryDB` and `callAPI` honor cancellation.
+
+```go
+func handler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	type result struct {
+		text string
+		err  error
+	}
+	results := make(chan result, 2)
+
+	run := func(fetch func(context.Context) (string, error)) {
+		text, err := fetch(ctx)
+		results <- result{text: text, err: err}
+	}
+	go run(queryDB)
+	go run(callAPI)
+
+	var parts []string
+	for range 2 {
+		select {
+		case <-ctx.Done():
+			return
+		case res := <-results:
+			if res.err != nil {
+				http.Error(w, "upstream failed", http.StatusBadGateway)
+				return
+			}
+			parts = append(parts, res.text)
+		}
+	}
+	fmt.Fprintln(w, strings.Join(parts, " "))
+}
+```
+
 ## 1.5 Simplicity by design · pp. 9–10
 
 - **Go is defined not only by what it includes but by what it deliberately leaves out.**
@@ -101,6 +207,74 @@ memory management responsibility that historically comes with it.
 - **Go 1.18 added** `generics`**, type parameters that let you write functions and data structures that work across a range of types with full compile-time type safety.**
   - Generics are useful when code needs to work across types and interfaces are a poor fit.
 - Code examples: [struct_basic.go](struct_basic.go), [struct_methods.go](struct_methods.go), [interfaces.go](interfaces.go), [generics.go](generics.go)
+
+**Structs, methods, and interfaces.** `Person` holds data, and its receiver method gives it behavior. Both `Person` and `Cat` satisfy `Describer` by defining `Describe() string`.
+
+```go
+type Person struct {
+	FirstName string
+	LastName  string
+}
+
+func (p Person) Describe() string {
+	return p.FirstName + " " + p.LastName
+}
+
+type Cat struct {
+	Name string
+}
+
+func (c Cat) Describe() string {
+	return c.Name + " the cat"
+}
+
+type Describer interface {
+	Describe() string
+}
+
+func PrintDescription(d Describer) {
+	fmt.Println(d.Describe())
+}
+
+func main() {
+	PrintDescription(Person{FirstName: "Andy", LastName: "Walker"})
+	PrintDescription(Cat{Name: "Barry"})
+}
+```
+
+**Composition through embedding.** This small example follows the truck in figure 1.5. A `Truck` combines two types, and their fields can be accessed directly.
+
+```go
+type PassengerSpace struct{ Seats int }
+type CargoSpace struct{ CapacityKg int }
+
+type Truck struct {
+	PassengerSpace
+	CargoSpace
+}
+
+func main() {
+	truck := Truck{PassengerSpace{Seats: 2}, CargoSpace{CapacityKg: 1000}}
+	fmt.Println(truck.Seats, truck.CapacityKg) // 2 1000
+}
+```
+
+**Generics.** `int | float64` constrains the type parameter. Each call uses one type for all inputs and the result.
+
+```go
+func SumNumbers[N int | float64](numbers ...N) N {
+	var total N
+	for _, number := range numbers {
+		total += number
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(SumNumbers(1, 2, 3))       // 6
+	fmt.Println(SumNumbers(1.5, 2.5, 3.5)) // 7.5
+}
+```
 
 ## 1.6 World-class tooling · pp. 10–11
 
