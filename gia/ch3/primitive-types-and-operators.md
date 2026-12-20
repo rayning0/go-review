@@ -25,6 +25,7 @@ The examples below use `user := struct { Name string; ID int }{"Ada", 1}` and `x
 | `%c` | Character represented by a code point | `fmt.Printf("%c", '地')` | `地` |
 | `%f` | Decimal float | `fmt.Printf("%.2f", 3.14159)` | `3.14` |
 | `%e` | Scientific notation | `fmt.Printf("%.2e", 1200.0)` | `1.20e+03` |
+| `%g` | Compact float: chooses decimal or scientific notation and strips insignificant trailing zeros | `fmt.Printf("%g", 1200.0)` | `1200` |
 | `%s` | Plain string or byte slice | `fmt.Printf("%s", "go")` | `go` |
 | `%q` | Quoted string with escapes | `fmt.Printf("%q", "a\tb")` | `"a\tb"` |
 | `%t` | Boolean | `fmt.Printf("%t", true)` | `true` |
@@ -35,6 +36,7 @@ The examples below use `user := struct { Name string; ID int }{"Ada", 1}` and `x
 
 - Width is a minimum. Values are right-aligned by default. Use `-` to left-align and `0` to pad numbers with zeros.
 - For `%f`, precision sets the number of decimal places. For `%s`, it limits the number of Unicode code points printed.
+- `%e` always uses scientific notation; `%f` always uses decimal notation. `%g` chooses the more compact form (using scientific notation for very large or very small values) and strips insignificant trailing zeros. For `%g`, precision is the maximum number of significant digits, not digits after the decimal point.
 - An index like `[1]` selects the first argument again.
 
 ```go
@@ -43,6 +45,7 @@ fmt.Printf("|%-5d|\n", 42)        // |42   |
 fmt.Printf("|%05d|\n", 42)        // |00042|
 fmt.Printf("|%6.2f|\n", 1.2)      // |  1.20|
 fmt.Printf("%.2f\n", 12.3456)     // 12.35
+fmt.Printf("%.3g / %.3e / %.3f\n", 12345.6, 12345.6, 12345.6) // 1.23e+04 / 1.235e+04 / 12345.600
 fmt.Printf("%.3s\n", "golang")    // gol
 fmt.Printf("%[1]T: %[1]v\n", 3.14) // float64: 3.14
 ```
